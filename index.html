@@ -351,7 +351,9 @@ input {
     <p>管銷</p>
     <input type="number" inputmode="numeric" id="other">
 
-    <h3>商品成本：$<span id="productCostTotal">0</span></h3>
+    <p>油資</p>
+    <input type="number" inputmode="numeric" id="fuel">
+
     <h3>額外成本：$<span id="foodTotal">0</span></h3>
     <h3>營收：$<span id="rev">0</span></h3>
     <h3>現金收入：$<span id="cashTotal">0</span></h3>
@@ -382,6 +384,9 @@ const PRODUCT_COSTS = {
     "軟餅小糰子": 15.75,
     "綜合年糕": 12.34,
     "香沾烤年糕": 11.12,
+    "芋頭派": 0,
+    "紅豆派": 0,
+    "地瓜派": 0,
     "項目六": 0
 };
 const PRODUCTS = Object.keys(PRODUCT_COSTS);
@@ -504,7 +509,6 @@ function updateReportRevenueFields(stats) {
     document.getElementById("electronicTotal").innerText = money(stats.electronic);
     document.getElementById("feeTotal").innerText = money(stats.fee);
     document.getElementById("netRevenue").innerText = money(stats.net);
-    document.getElementById("productCostTotal").innerText = money(stats.productCost);
 }
 
 function setPayment(method) {
@@ -746,7 +750,6 @@ function renderTodayStats() {
     document.getElementById("electronicTotal").innerText = money(stats.electronic);
     document.getElementById("feeTotal").innerText = money(stats.fee);
     document.getElementById("netRevenue").innerText = money(stats.net);
-    document.getElementById("productCostTotal").innerText = money(stats.productCost);
 
     document.getElementById("paymentSummary").innerHTML = `
         <div class="summary-row"><span>現金</span><strong>$${money(stats.cash)}</strong></div>
@@ -758,7 +761,7 @@ function renderTodayStats() {
     let itemHtml = "";
     Object.keys(stats.itemTotals).forEach(name => {
         let item = stats.itemTotals[name];
-        itemHtml += `<div class="summary-row"><span>${escapeHtml(name)} x${item.qty}</span><strong>$${money(item.total)} / 成本 $${money(item.cost)}</strong></div>`;
+        itemHtml += `<div class="summary-row"><span>${escapeHtml(name)} x${item.qty}</span><strong>$${money(item.total)}</strong></div>`;
     });
     document.getElementById("salesSummary").innerHTML = itemHtml || '<p class="empty">尚無銷售</p>';
 
@@ -809,6 +812,7 @@ function resetReportForm() {
     document.getElementById("staff").value = "";
     document.getElementById("rent").value = "";
     document.getElementById("other").value = "";
+    document.getElementById("fuel").value = "";
     document.getElementById("date").value = getTodayString();
     updateReportRevenueFields(getReportStatsForDate(getTodayString()));
     calcAll();
@@ -836,9 +840,10 @@ function getReportCostSummary(stats) {
     let staffVal = Number(document.getElementById("staff").value) || 0;
     let rentVal = Number(document.getElementById("rent").value) || 0;
     let otherVal = Number(document.getElementById("other").value) || 0;
+    let fuelVal = Number(document.getElementById("fuel").value) || 0;
     let fee = Number(stats && stats.fee) || 0;
     let productCost = Number(stats && stats.productCost) || 0;
-    let operatingCost = productCost + food + staffVal + rentVal + otherVal;
+    let operatingCost = productCost + food + staffVal + rentVal + otherVal + fuelVal;
 
     return {
         productCost,
@@ -846,6 +851,7 @@ function getReportCostSummary(stats) {
         staff: staffVal,
         rent: rentVal,
         other: otherVal,
+        fuel: fuelVal,
         fee,
         operatingCost,
         totalCost: operatingCost + fee,
@@ -925,6 +931,7 @@ function save() {
         staff: Number(document.getElementById("staff").value) || 0,
         rent: Number(document.getElementById("rent").value) || 0,
         other: Number(document.getElementById("other").value) || 0,
+        fuel: Number(document.getElementById("fuel").value) || 0,
         kpi: money(document.getElementById("kpi").innerText),
         diff: money(document.getElementById("diff").innerText),
         savedAt: new Date().toISOString()
@@ -959,6 +966,7 @@ function editReport(date) {
     document.getElementById("staff").value = record.staff || "";
     document.getElementById("rent").value = record.rent || "";
     document.getElementById("other").value = record.other || "";
+    document.getElementById("fuel").value = record.fuel || "";
 
     updateReportRevenueFields(getReportStatsForDate(record.date));
     calcAll();
@@ -1021,8 +1029,8 @@ function load() {
         let productCost = Number.isFinite(Number(d.productCostTotal))
             ? Number(d.productCostTotal)
             : calculateProductCost(d.itemTotals, d.orders);
-        let legacyTotalCost = productCost + (Number(d.foodTotal) || 0) + (Number(d.staff) || 0) + (Number(d.rent) || 0) + (Number(d.other) || 0) + (Number(d.feeTotal) || 0);
-        let legacyProfit = (Number(d.netRevenue || d.revenue) || 0) - productCost - (Number(d.foodTotal) || 0) - (Number(d.staff) || 0) - (Number(d.rent) || 0) - (Number(d.other) || 0);
+        let legacyTotalCost = productCost + (Number(d.foodTotal) || 0) + (Number(d.staff) || 0) + (Number(d.rent) || 0) + (Number(d.other) || 0) + (Number(d.fuel) || 0) + (Number(d.feeTotal) || 0);
+        let legacyProfit = (Number(d.netRevenue || d.revenue) || 0) - productCost - (Number(d.foodTotal) || 0) - (Number(d.staff) || 0) - (Number(d.rent) || 0) - (Number(d.other) || 0) - (Number(d.fuel) || 0);
 
         html += `
         <div class="history-card">
@@ -1030,13 +1038,12 @@ function load() {
             <p>營收：$${money(d.revenue)}</p>
             <p>現金：$${money(d.cashTotal)}｜電子支付：$${money(d.electronicTotal)}</p>
             <p>電子支付手續費：$${money(d.feeTotal)}｜實收：$${money(d.netRevenue || d.revenue)}</p>
-            <p>商品成本：$${money(productCost)}</p>
             <p>總成本：$${money(Number.isFinite(Number(d.totalCost)) ? d.totalCost : legacyTotalCost)}</p>
             <p>所得：$${money(Number.isFinite(Number(d.profit)) ? d.profit : legacyProfit)}</p>
             <p>商品銷售：${renderItemTotals(d.itemTotals)}</p>
             <p>食材：${foodText}</p>
             <p>額外成本：$${money(d.foodTotal)}</p>
-            <p>人事：$${money(d.staff)}｜租金：$${money(d.rent)}｜管銷：$${money(d.other)}</p>
+            <p>人事：$${money(d.staff)}｜租金：$${money(d.rent)}｜管銷：$${money(d.other)}｜油資：$${money(d.fuel)}</p>
             <p>KPI：$${money(d.kpi)}</p>
             <p>差額：$${money(d.diff)}</p>
             <div class="history-actions">
