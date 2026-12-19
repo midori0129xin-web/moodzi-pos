@@ -91,6 +91,26 @@ h3 {
     color: #243a40;
 }
 
+.item-btn:nth-child(5) {
+    background: #e8d5ee;
+    color: #452b50;
+}
+
+.item-btn:nth-child(6) {
+    background: #f0d8c4;
+    color: #503523;
+}
+
+.item-btn:nth-child(7) {
+    background: #d6e5e0;
+    color: #29463e;
+}
+
+.item-btn:nth-child(8) {
+    background: #e5e0c7;
+    color: #4a4224;
+}
+
 .order {
     display: flex;
     justify-content: space-between;
@@ -264,6 +284,10 @@ input {
     color: #8a755f;
 }
 
+#diff.under-target {
+    color: #2f7d4b;
+}
+
 @media (max-width: 430px) {
     .order {
         align-items: flex-start;
@@ -386,8 +410,7 @@ const PRODUCT_COSTS = {
     "香沾烤年糕": 11.12,
     "芋頭派": 0,
     "紅豆派": 0,
-    "地瓜派": 0,
-    "項目六": 0
+    "地瓜派": 0
 };
 const PRODUCTS = Object.keys(PRODUCT_COSTS);
 
@@ -871,13 +894,15 @@ function calcAll() {
     ];
 
     let max = Math.max(...kpis);
-    let diff = reportStats.revenue - max;
+    let dailyRevenue = Number(reportStats.revenue) || 0;
+    let diff = dailyRevenue - max;
 
     updateReportRevenueFields(reportStats);
     document.getElementById("totalCost").innerText = money(costs.totalCost);
     document.getElementById("profit").innerText = money(costs.profit);
     document.getElementById("kpi").innerText = money(max);
     document.getElementById("diff").innerText = money(diff);
+    document.getElementById("diff").classList.toggle("under-target", diff < 0);
 }
 
 function getFoodItems() {
